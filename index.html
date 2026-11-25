@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuildBetter | Civil Engineering Management Platform</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <aside>
+      <div class="logo">
+        <b>BB</b>
+        <span>Build<em>Better</em></span>
+      </div>
+      <nav id="nav"></nav>
+      <div class="sp"></div>
+      <nav id="nav2"></nav>
+      <div class="user" id="userbox" onclick="go('set')" style="cursor:pointer"></div>
+    </aside>
+
+    <main>
+      <header>
+        <button id="burger" class="btn g s" onclick="document.body.classList.toggle('open')">☰</button>
+        <h2 id="title">Dashboard</h2>
+        <div class="hr">
+          <span class="tag" id="unitBadge">Metric</span>
+          <button class="btn g s noprint" onclick="openCalc()" title="Built-in Calculator">🧮 Calc</button>
+          <button class="ic noprint" id="theme" onclick="toggleTheme()" title="Toggle Theme">☾</button>
+          <div style="position:relative">
+            <button class="ic noprint" onclick="toggleAlerts()" title="Alerts">🔔<i id="bc">0</i></button>
+            <div class="alert-pop" id="alertPop"></div>
+          </div>
+          <span class="av" id="av" onclick="login()" style="cursor:pointer" title="Switch User">CE</span>
+        </div>
+      </header>
+
+      <div id="view"></div>
+
+      <footer>
+        <span>© 2026 <strong>BuildBetter</strong> Civil Engineering Suite</span>
+        <a href="https://wa.me/" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="https://t.me/" target="_blank" rel="noopener">Telegram</a>
+        <a href="https://facebook.com" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://linkedin.com" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="mailto:engineering@buildbetter.com">Email</a>
+      </footer>
+    </main>
+  </div>
+
+  <div id="modal"></div>
+  <div id="toast"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
