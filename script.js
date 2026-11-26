@@ -90,23 +90,217 @@ function toggleAlerts(){const p=$('#alertPop'),al=alerts();p.innerHTML=`<h3>Aler
 function gantt(it){if(!it.length)return'<p class="mt">No items</p>';const s=Math.min(...it.map(i=>+new Date(i.s))),e=Math.max(...it.map(i=>+new Date(i.e))),r=Math.max(e-s,864e5);
 return it.map(i=>{const l=(new Date(i.s)-s)/r*100,w=Math.max((new Date(i.e)-new Date(i.s))/r*100,2);return`<div class="gr1"><span title="${esc(i.n)}">${esc(i.n)}</span><div class="gt"><i style="left:${l}%;width:${Math.min(w,100-l)}%" class="${i.done?'dn':''}"></i></div></div>`}).join('')}
 
-/* ---------- built-in calculator ---------- */
-let cExpr='',cOut='0';
-const cUpd=()=>{if($('#cExpr')){$('#cExpr').textContent=cExpr||' ';$('#cVal').textContent=cOut}};
-function cKey(k){
- if(k=='C'){cExpr='';cOut='0';return cUpd()}
- if(k=='BS'){cExpr=cExpr.slice(0,-1);return cUpd()}
- if(k=='='){try{const exp=cExpr.replace(/×/g,'*').replace(/÷/g,'/').replace(/π/g,Math.PI).replace(/(\d+)%/g,'($1/100)');if(!/^[0-9+\-*/().\s]*$/.test(exp))throw 0;const res=Function('"use strict";return ('+exp+')')();cOut=Number.isFinite(res)?+res.toFixed(8)+'':'Error';cExpr=cOut!='Error'?cOut:''}catch{cOut='Error'}return cUpd()}
- if(k=='sqrt'){const v=parseFloat(cOut)||0;cOut=v>=0?+Math.sqrt(v).toFixed(8)+'':'Error';cExpr=cOut!='Error'?cOut:'';return cUpd()}
- if(k=='sq'){const v=parseFloat(cOut)||0;cOut=+(v*v).toFixed(8)+'';cExpr=cOut;return cUpd()}
- cExpr+=k;cUpd()
+/* ================== COMPREHENSIVE SCIENTIFIC CALCULATOR & ENGINEERING CONVERTER ================== */
+
+function openCalc() {
+    const categories = [
+        { name: "Length", units: ["m", "mm", "cm", "km", "in", "ft", "yd", "mi"] },
+        { name: "Area", units: ["m²", "mm²", "cm²", "km²", "in²", "ft²", "acre", "hectare"] },
+        { name: "Volume", units: ["m³", "L", "mL", "gal", "in³", "ft³"] },
+        { name: "Mass", units: ["kg", "g", "mg", "metric ton", "lb", "oz"] },
+        { name: "Force", units: ["N", "kN", "kgf", "lbf"] },
+        { name: "Pressure / Stress", units: ["Pa", "kPa", "MPa", "GPa", "bar", "psi", "ksi", "kgf/cm²"] },
+        { name: "Temperature", units: ["°C", "°F", "K"] },
+        { name: "Density", units: ["kg/m³", "g/cm³", "lb/ft³"] },
+        { name: "Energy / Work", units: ["J", "kJ", "MJ", "cal", "kWh", "BTU"] },
+        { name: "Power", units: ["W", "kW", "MW", "hp"] },
+        { name: "Velocity", units: ["m/s", "km/h", "mph", "ft/s"] },
+        { name: "Dynamic Viscosity", units: ["Pa·s", "cP", "Poise"] },
+        { name: "Moment of Inertia", units: ["m⁴", "cm⁴", "in⁴"] },
+        { name: "Section Modulus", units: ["m³", "cm³", "in³"] }
+    ];
+
+    const catOptions = categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+
+    const calcHtml = `
+    <div class="card" style="max-width: 500px; margin: 10px auto; background: #1e1e1e; border: 1px solid #444; padding: 15px; border-radius: 8px; color: #fff; font-family: sans-serif;">
+        <h3 style="color: #ffaa00; margin-top: 0; text-align: center; border-bottom: 1px solid #444; padding-bottom: 10px;">Engineering Calculator & Converter</h3>
+        
+        <!-- Display -->
+        <input type="text" id="sci-display" readonly style="width: 100%; height: 50px; font-size: 1.8rem; text-align: right; margin-bottom: 15px; background: #000; color: #0f0; border: 1px solid #555; box-sizing: border-box; padding: 5px;">
+        
+        <!-- Scientific & Standard Buttons -->
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 20px;">
+            <button class="btn" onclick="clearSciDisplay()" style="grid-column: span 2; background: #990000; padding: 10px; border: none; color: #fff; font-weight: bold; cursor: pointer;">C</button>
+            <button class="btn" onclick="appendSciDisplay('/')" style="padding: 10px; background: #333; border: none; color: #fff; font-weight: bold; cursor: pointer;">÷</button>
+            <button class="btn" onclick="appendSciDisplay('*')" style="padding: 10px; background: #333; border: none; color: #fff; font-weight: bold; cursor: pointer;">×</button>
+            
+            <button class="btn" onclick="calculateSciFunc('sin')" style="padding: 10px; background: #444; border: none; color: #fff; cursor: pointer;">sin</button>
+            <button class="btn" onclick="calculateSciFunc('cos')" style="padding: 10px; background: #444; border: none; color: #fff; cursor: pointer;">cos</button>
+            <button class="btn" onclick="calculateSciFunc('tan')" style="padding: 10px; background: #444; border: none; color: #fff; cursor: pointer;">tan</button>
+            <button class="btn" onclick="appendSciDisplay('-')" style="padding: 10px; background: #333; border: none; color: #fff; font-weight: bold; cursor: pointer;">-</button>
+            
+            <button class="btn" onclick="calculateSciFunc('sqrt')" style="padding: 10px; background: #444; border: none; color: #fff; cursor: pointer;">√</button>
+            <button class="btn" onclick="calculateSciFunc('log')" style="padding: 10px; background: #444; border: none; color: #fff; cursor: pointer;">log</button>
+            <button class="btn" onclick="appendSciDisplay('**')" style="padding: 10px; background: #444; border: none; color: #fff; cursor: pointer;">^</button>
+            <button class="btn" onclick="appendSciDisplay('+')" style="padding: 10px; background: #333; border: none; color: #fff; font-weight: bold; cursor: pointer;">+</button>
+            
+            <button class="btn" onclick="appendSciDisplay('7')" style="padding: 10px; background: #222; border: 1px solid #444; color: #fff; cursor: pointer;">7</button>
+            <button class="btn" onclick="appendSciDisplay('8')" style="padding: 10px; background: #222; border: 1px solid #444; color: #fff; cursor: pointer;">8</button>
+            <button class="btn" onclick="appendSciDisplay('9')" style="padding: 10px; background: #222; border: 1px solid #444; color: #fff; cursor: pointer;">9</button>
+            <button class="btn" onclick="calculateSciResult()" style="grid-row: span 2; background: #ffaa00; border: none; color: #000; font-weight: bold; cursor: pointer;">=</button>
+            
+            <button class="btn" onclick="appendSciDisplay('4')" style="padding: 10px; background: #222; border: 1px solid #444; color: #fff; cursor: pointer;">4</button>
+            <button class="btn" onclick="appendSciDisplay('5')" style="padding: 10px; background: #222; border: 1px solid #444; color: #fff; cursor: pointer;">5</button>
+            <button class="btn" onclick="appendSciDisplay('6')" style="padding: 10px; background: #222; border: 1px solid #444; color: #fff; cursor: pointer;">6</button>
+            
+            <button class="btn" onclick="appendSciDisplay('1')" style="padding: 10px; background: #222; border: 1px solid #444; color: #fff; cursor: pointer;">1</button>
+            <button class="btn" onclick="appendSciDisplay('2')" style="padding: 10px; background: #222; border: 1px solid #444; color: #fff; cursor: pointer;">2</button>
+            <button class="btn" onclick="appendSciDisplay('3')" style="padding: 10px; background: #222; border: 1px solid #444; color: #fff; cursor: pointer;">3</button>
+            
+            <button class="btn" onclick="appendSciDisplay('0')" style="grid-column: span 2; padding: 10px; background: #222; border: 1px solid #444; color: #fff; cursor: pointer;">0</button>
+            <button class="btn" onclick="appendSciDisplay('.')" style="padding: 10px; background: #222; border: 1px solid #444; color: #fff; cursor: pointer;">.</button>
+        </div>
+
+        <!-- Unit Converter Section -->
+        <div style="border-top: 2px solid #555; padding-top: 15px;">
+            <h4 style="margin-top: 0; color: #ffaa00; text-align: center;">Comprehensive Unit Converter</h4>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div>
+                    <label style="font-size: 0.85rem; color: #aaa;">Category</label>
+                    <select id="conv-cat" onchange="updateUnitsDropdown(${JSON.stringify(categories).replace(/"/g, '"')})" style="width: 100%; padding: 8px; background: #333; color: #fff; border: 1px solid #555; margin-top: 5px;">
+                        ${catOptions}
+                    </select>
+                </div>
+                
+                <input type="number" id="conv-val" placeholder="Enter value" style="padding: 8px; width: 100%; box-sizing: border-box; background: #000; color: #fff; border: 1px solid #555;">
+                
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label style="font-size: 0.85rem; color: #aaa;">From</label>
+                        <select id="conv-from" style="width: 100%; padding: 8px; background: #333; color: #fff; border: 1px solid #555; margin-top: 5px;"></select>
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="font-size: 0.85rem; color: #aaa;">To</label>
+                        <select id="conv-to" style="width: 100%; padding: 8px; background: #333; color: #fff; border: 1px solid #555; margin-top: 5px;"></select>
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="runComprehensiveConversion()" style="padding: 12px; background: #0088cc; border: none; color: #fff; font-weight: bold; cursor: pointer; border-radius: 4px;">Convert Units</button>
+                <div id="conv-output" style="text-align: center; font-weight: bold; color: #ffff00; font-size: 1.2rem; margin-top: 10px; padding: 10px; background: #111; border: 1px dashed #444; min-height: 30px;">Result will appear here</div>
+            </div>
+        </div>
+        
+        <div style="text-align: right; margin-top: 15px; border-top: 1px solid #444; padding-top: 10px;">
+            <button class="btn" onclick="closeM()" style="background: #555; border: none; color: #fff; padding: 8px 15px; border-radius: 4px; cursor: pointer;">Close</button>
+        </div>
+    </div>`;
+    
+    const modal = document.getElementById('modal'); 
+    if (modal) {
+        modal.innerHTML = calcHtml;
+        modal.classList.add('open');
+        updateUnitsDropdown(categories);
+    }
 }
-function openCalc(){
- const keys=['C','BS','%','÷','7','8','9','×','4','5','6','-','1','2','3','+','√','0','.','=','x²','π'];
- M(`<h3>Built-in Calculator</h3>
- <div class="calc-scr"><div class="calc-expr" id="cExpr">${esc(cExpr)}</div><div class="calc-val" id="cVal">${esc(cOut)}</div></div>
- <div class="calc-grid">${keys.map(k=>{const act=k=='sqrt'?'cKey("sqrt")':k=='x²'?'cKey("sq")':`cKey("${k}")`;return`<button class="btn ${k=='='?'':'g'}" onclick='${act}'>${k=='sqrt'?'√x':k}</button>`}).join('')}</div>
- <br><div class="row" style="justify-content:flex-end"><button class="btn g s" onclick="closeM()">Close</button></div>`)
+
+function updateUnitsDropdown(categories) {
+    const cat = document.getElementById('conv-cat').value;
+    const fromSelect = document.getElementById('conv-from');
+    const toSelect = document.getElementById('conv-to');
+    
+    const categoryObj = categories.find(c => c.name === cat);
+    if (!categoryObj) return;
+    
+    const options = categoryObj.units.map(u => `<option value="${u}">${u}</option>`).join('');
+    fromSelect.innerHTML = options;
+    toSelect.innerHTML = options;
+    if (toSelect.options.length > 1) toSelect.selectedIndex = 1;
+}
+
+function appendSciDisplay(val) {
+    const display = document.getElementById('sci-display');
+    if (display) display.value += val;
+}
+
+function clearSciDisplay() {
+    const display = document.getElementById('sci-display');
+    if (display) display.value = '';
+}
+
+function calculateSciResult() {
+    const display = document.getElementById('sci-display');
+    if (!display) return;
+    try {
+        display.value = eval(display.value);
+    } catch {
+        display.value = 'Error';
+    }
+}
+
+function calculateSciFunc(func) {
+    const display = document.getElementById('sci-display');
+    if (!display) return;
+    try {
+        const val = parseFloat(display.value);
+        if (isNaN(val)) return;
+        
+        if (func === 'sin') display.value = Math.sin(val * Math.PI / 180).toFixed(6);
+        else if (func === 'cos') display.value = Math.cos(val * Math.PI / 180).toFixed(6);
+        else if (func === 'tan') display.value = Math.tan(val * Math.PI / 180).toFixed(6);
+        else if (func === 'sqrt') display.value = Math.sqrt(val).toFixed(6);
+        else if (func === 'log') display.value = Math.log10(val).toFixed(6);
+    } catch {
+        display.value = 'Error';
+    }
+}
+
+function runComprehensiveConversion() {
+    const val = parseFloat(document.getElementById('conv-val').value);
+    const cat = document.getElementById('conv-cat').value;
+    const from = document.getElementById('conv-from').value;
+    const to = document.getElementById('conv-to').value;
+    const output = document.getElementById('conv-output');
+    
+    if (isNaN(val)) {
+        output.innerText = "Please enter a valid numeric value";
+        return;
+    }
+
+    if (from === to) {
+        output.innerText = `${val} ${from} = ${val} ${to}`;
+        return;
+    }
+
+    const baseFactors = {
+        "Length": { "m": 1, "mm": 0.001, "cm": 0.01, "km": 1000, "in": 0.0254, "ft": 0.3048, "yd": 0.9144, "mi": 1609.34 },
+        "Area": { "m²": 1, "mm²": 1e-6, "cm²": 0.0001, "km²": 1e6, "in²": 0.00064516, "ft²": 0.092903, "acre": 4046.86, "hectare": 10000 },
+        "Volume": { "m³": 1, "L": 0.001, "mL": 1e-6, "gal": 0.00378541, "in³": 1.6387e-5, "ft³": 0.0283168 },
+        "Mass": { "kg": 1, "g": 0.001, "mg": 1e-6, "metric ton": 1000, "lb": 0.453592, "oz": 0.0283495 },
+        "Force": { "N": 1, "kN": 1000, "kgf": 9.80665, "lbf": 4.44822 },
+        "Pressure / Stress": { "Pa": 1, "kPa": 1000, "MPa": 1e6, "GPa": 1e9, "bar": 1e5, "psi": 6894.76, "ksi": 6.89476e6, "kgf/cm²": 98066.5 },
+        "Density": { "kg/m³": 1, "g/cm³": 1000, "lb/ft³": 16.0185 },
+        "Energy / Work": { "J": 1, "kJ": 1000, "MJ": 1e6, "cal": 4.184, "kWh": 3.6e6, "BTU": 1055.06 },
+        "Power": { "W": 1, "kW": 1000, "MW": 1e6, "hp": 745.7 },
+        "Velocity": { "m/s": 1, "km/h": 0.277778, "mph": 0.44704, "ft/s": 0.3048 },
+        "Dynamic Viscosity": { "Pa·s": 1, "cP": 0.001, "Poise": 0.1 },
+        "Moment of Inertia": { "m⁴": 1, "cm⁴": 1e-8, "in⁴": 4.16231e-7 },
+        "Section Modulus": { "m³": 1, "cm³": 1e-6, "in³": 1.6387e-5 }
+    };
+
+    let result;
+
+    if (cat === "Temperature") {
+        let tempInC = val;
+        if (from === "°F") tempInC = (val - 32) * 5/9;
+        if (from === "K") tempInC = val - 273.15;
+        
+        let targetTemp = tempInC;
+        if (to === "°F") targetTemp = (tempInC * 9/5) + 32;
+        if (to === "K") targetTemp = tempInC + 273.15;
+        result = targetTemp;
+    } else {
+        const categoryMap = baseFactors[cat];
+        if (!categoryMap || !categoryMap[from] || !categoryMap[to]) {
+            output.innerText = "Conversion error";
+            return;
+        }
+        const valueInBaseUnits = val * categoryMap[from];
+        result = valueInBaseUnits / categoryMap[to];
+    }
+
+    const formattedResult = Number.isInteger(result) ? result : result.toLocaleString(undefined, { maximumFractionDigits: 6 });
+    output.innerText = `${val} ${from} = ${formattedResult} ${to}`;
 }
 
 /* ---------- shell ---------- */
